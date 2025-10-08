@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  name      String?
+  createdAt DateTime  @default(now())
+  Booking   Booking[]
+
+  @@map("users")
+}
+
+model Package {
+  id          Int       @id @default(autoincrement())
+  name        String
+  price       Int
+  description String    @db.Text
+  productId   Int
+  product     Product   @relation(fields: [productId], references: [id])
+  createdAt   DateTime  @default(now())
+  Booking     Booking[]
+
+  @@map("packages")
+}
+
+model Product {
+  id        Int       @id @default(autoincrement())
+  name      String
+  createdAt DateTime  @default(now())
+  Package   Package[]
+
+  @@map("products")
+}
+
+model Booking {
+  id          Int    @id @default(autoincrement())
+  bookingCode String
+
+  userId    Int
+  user      User    @relation(fields: [userId], references: [id])
+  packageId Int
+  package   Package @relation(fields: [packageId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  status    String   @default("pending")
+
+  @@map("bookings")
+}
