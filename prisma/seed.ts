@@ -3,10 +3,10 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Start seeding...');
+  //console.log('Start seeding...');
 
   // Clear existing data (optional - remove if you want to keep existing data)
-  console.log('Clearing existing data...');
+  //console.log('Clearing existing data...');
   await prisma.payment.deleteMany({});
   await prisma.booking.deleteMany({});
   await prisma.package.deleteMany({});
@@ -14,7 +14,7 @@ async function main() {
   await prisma.user.deleteMany({});
 
   // Seed Users
-  console.log('Seeding users...');
+  //console.log('Seeding users...');
   const users = await Promise.all([
     prisma.user.create({
       data: {
@@ -48,10 +48,10 @@ async function main() {
     }),
   ]);
 
-  console.log(`Created ${users.length} users`);
+  //console.log(`Created ${users.length} users`);
 
   // Seed Products
-  console.log('Seeding products...');
+  //console.log('Seeding products...');
   const products = await Promise.all([
     prisma.product.create({
       data: {
@@ -80,10 +80,10 @@ async function main() {
     }),
   ]);
 
-  console.log(`Created ${products.length} products`);
+  //console.log(`Created ${products.length} products`);
 
   // Seed Packages
-  console.log('Seeding packages...');
+  //console.log('Seeding packages...');
   const packages = await Promise.all([
     // Medical Check-up packages
     prisma.package.create({
@@ -192,33 +192,33 @@ async function main() {
     }),
   ]);
 
-  console.log(`Created ${packages.length} packages`);
+  //console.log(`Created ${packages.length} packages`);
 
   // Display summary
-  console.log('\n=== SEEDING SUMMARY ===');
-  console.log(`✅ Users: ${users.length} created`);
-  console.log(`✅ Products: ${products.length} created`);
-  console.log(`✅ Packages: ${packages.length} created`);
+  //console.log('\n=== SEEDING SUMMARY ===');
+  //console.log(`✅ Users: ${users.length} created`);
+  //console.log(`✅ Products: ${products.length} created`);
+  //console.log(`✅ Packages: ${packages.length} created`);
   
-  console.log('\n=== CREATED DATA ===');
+  //console.log('\n=== CREATED DATA ===');
   
-  console.log('\nUsers:');
+  //console.log('\nUsers:');
   users.forEach((user, index) => {
-    console.log(`  ${index + 1}. ${user.name} (${user.email}) - ID: ${user.id}`);
+    //console.log(`  ${index + 1}. ${user.name} (${user.email}) - ID: ${user.id}`);
   });
 
-  console.log('\nProducts:');
+  //console.log('\nProducts:');
   products.forEach((product, index) => {
-    console.log(`  ${index + 1}. ${product.name} - ID: ${product.id}`);
+    //console.log(`  ${index + 1}. ${product.name} - ID: ${product.id}`);
   });
 
-  console.log('\nPackages:');
+  //console.log('\nPackages:');
   packages.forEach((pkg, index) => {
     const product = products.find(p => p.id === pkg.productId);
-    console.log(`  ${index + 1}. ${pkg.name} (${product?.name}) - Rp ${pkg.price.toLocaleString()} - ID: ${pkg.id}`);
+    //console.log(`  ${index + 1}. ${pkg.name} (${product?.name}) - Rp ${pkg.price.toLocaleString()} - ID: ${pkg.id}`);
   });
 
-  console.log('\nSeeding finished successfully! 🌱');
+  //console.log('\nSeeding finished successfully! 🌱');
 }
 
 main()

@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Req } from '@nestjs/common';
 import { TransactionService } from './transaction.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
+import { Request } from 'express';
 
 @Controller('transaction')
 export class TransactionController {
@@ -10,6 +11,11 @@ export class TransactionController {
   @Post()
   create(@Body() createTransactionDto: CreateTransactionDto) {
     return this.transactionService.create(createTransactionDto);
+  }
+
+  @Post('callback-payment')
+  callbackPayment(@Req() req: Request){
+    return this.transactionService.callbackWebhookPayment(req);
   }
 
   @Get()

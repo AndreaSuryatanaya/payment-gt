@@ -8,6 +8,8 @@ import axios from 'axios';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { PrismaClient } from '@prisma/client';
 import { formatDateString, formatTimeString } from 'src/common/helper/formatDate';
+import { Request } from 'express';
+import * as crypto from "crypto";
 
 @Injectable()
 export class TransactionService {
@@ -21,15 +23,16 @@ export class TransactionService {
 
     const formattedDate = formatDateString(date)
     const formattedTime = formatTimeString(date)
-    console.log(formattedDate);
-    console.log(formattedTime);
+    //console.log(formattedDate);
+    //console.log(formattedTime);
     
     const user = await this.prismaService.user.findFirst({
       where: {
         id: user_id
       },
     })
-    console.log(user);
+    // //console.log(user);
+
     
     // normalize package_id and product_id to arrays so we can use Prisma's `in` filter
     const packageIds = Array.isArray(package_id) ? package_id.filter(Boolean) : (package_id ? [package_id] : []);
@@ -42,9 +45,9 @@ export class TransactionService {
       },
     })
     
-    // console.log(packages);
+    // //console.log(packages);
     const amount = packages.reduce((sum, pkg) => sum + (pkg.price || 0), 0);
-    // console.log(amount);
+    // //console.log(amount);
     
     
     const products = await this.prismaService.product.findMany({
@@ -59,7 +62,7 @@ export class TransactionService {
       },
     });
     
-    // console.log(products);
+    // //console.log(products);
     
     const username = this.bookingService.createFirstnameLastname(user?.name || "")
     const {firstname, lastname} = username
@@ -101,9 +104,9 @@ export class TransactionService {
           },
         });
         bookings.push(booking);
-        console.log(`Booking created for package ${packageId}:`, booking);
+        // //console.log(`Booking created for package ${packageId}:`, booking);
       }
-      console.log(`Total bookings created: ${bookings.length} with booking code: ${bookingCode}`);
+      // //console.log(`Total bookings created: ${bookings.length} with booking code: ${bookingCode}`);
     } catch (error) {
       console.error('Failed to create booking:', error);
       throw error;
@@ -118,60 +121,54 @@ export class TransactionService {
         unitPrice: pkg.price.toString()
     }));
 
-    console.log(items);
+    //console.log(items);
     
     let typePayment:string = "";
+    let body: any;
+
 
     switch (payment_method) {
       case "e-money":
-        console.log(payment_method,"Ini menggunakan E-money");
+        //console.log(payment_method,"Ini menggunakan E-money");
         if (type_payment === "dana") {
           typePayment = "dana"
-          console.log(typePayment);
+          //console.log(typePayment);
+        body = {
+         customer: {
+            email: `${user?.email}`,
+            firstName: `${firstname}`,
+            lastName: `${lastname}`,
+            mobilePhone: "+6281286288844"
+       },
+       order: {
+         id: `${bookingCode}`,
+         amount: `${amount}`,
+         description: "Testing",
+         item: items
+      },
+      url: {
+        callbackUrl: "https://f72b80cece58.ngrok-free.app/transaction/callback-payment",
+        successUrl: "https://sandbox.finpay.co.id/simdev/finpay/result/resultsuccess.php",
+        failUrl: "https://sandbox.finpay.co.id/simdev/finpay/result/resultfailed.php"
+      },
+      sourceOfFunds: {
+        type: typePayment,
+      }
+    }
 
         } else if(type_payment === "Ovo"){
           typePayment = "ovo"
-          console.log(typePayment);
+          //console.log(typePayment);
 
-        } else if(type_payment === "LinkAja Applink"){
+        } else if(type_payment === "LinkAja Applink" || type_payment === "LinkAja"){
           typePayment = "linkaja"
-          console.log(typePayment);
-
-        }
-
-        break;
-      case "virtual_account": 
-      console.log(payment_method,"Ini menggunakan Virtual Account");
-        if (type_payment === "Virtual Account BCA") {
-          typePayment = "vabca"
-          console.log(typePayment);
-        } else if(type_payment === "Virtual Account Mandiri"){
-          typePayment = "vamandiri"
-          console.log(typePayment);
-        }
-
-      break;
-      case "qris":
-      console.log(payment_method,"Ini menggunakan Qris");
-      if (type_payment === "QRIS") {
-          typePayment = "qris"
-          console.log(typePayment);
-        }
-      
-
-      break
-      default:typePayment="Payment type not found";
-      console.log(typePayment);
-      
-        break;
-    }
-    
-     const body = {
-      customer: {
-         email: `${user?.email}`,
-         firstName: `${firstname}`,
-         lastName: `${lastname}`,
-         mobilePhone: "+6281286288844"
+          //console.log(typePayment);
+          body = {
+         customer: {
+            email: `${user?.email}`,
+            firstName: `${firstname}`,
+            lastName: `${lastname}`,
+            mobilePhone: "+6281286288844"
        },
        order: {
          id: `${bookingCode}`,
@@ -185,26 +182,143 @@ export class TransactionService {
         failUrl: "https://sandbox.finpay.co.id/simdev/finpay/result/resultfailed.php"
       },
       sourceOfFunds: {
-        type: `${typePayment}`
+        type: typePayment,
       }
     }
 
-    
+        } else if(type_payment === "ShopeePay"){
+          typePayment = "shopeepay"
+          //console.log(typePayment);
+          body = {
+              customer: {
+                email: `${user?.email}`,
+                firstName: `${firstname}`,
+                lastName: `${lastname}`,
+                mobilePhone: "+6281286288844",
+              },
+              order: {
+                id: `${bookingCode}`,
+                amount: `${amount}`,
+                description: "Testing",
+              },
+              url: {
+                callbackUrl: "https://sandbox.finpay.co.id/simdev/finpay/result/resultsuccess.php",
+                successUrl: "https://sandbox.finpay.co.id/simdev/finpay/result/resultsuccess.php",
+                failUrl: "https://sandbox.finpay.co.id/simdev/finpay/result/resultfailed.php",
+              },
+              sourceOfFunds: {
+                type: typePayment,
+              },
+            };
+        }
 
-    console.log(body);
-    
+        break;
+      case "virtual_account": 
+      //console.log(payment_method,"Ini menggunakan Virtual Account");
+        if (type_payment === "Virtual Account BCA") {
+          typePayment = "vabca"
+          //console.log(typePayment);
+        } else if(type_payment === "Virtual Account Mandiri"){
+          typePayment = "vamandiri"
+          //console.log(typePayment);
+        }
+
+      break;
+      case "qris":
+      //console.log(payment_method,"Ini menggunakan Qris");
+      if (type_payment === "QRIS") {
+          typePayment = "qris"
+          //console.log(typePayment);
+          body = {
+            customer: {
+              email: `${user?.email}`,
+              firstName: `${firstname}`,
+              lastName: `${lastname}`,
+              mobilePhone: "+6281286288844"
+            },
+            order: {
+              id: `${bookingCode}`,
+              amount:`${amount}`,
+              description: "Testing"
+            },
+            url: {
+              callbackUrl: "https://f72b80cece58.ngrok-free.app/transaction/callback-payment",
+            },
+            sourceOfFunds: {
+              type: typePayment,
+            }
+          }
+        }
+      
+
+      break
+      default:
+        console.error(`Unsupported payment combination: payment_method=${payment_method}, type_payment=${type_payment}`);
+        throw new Error(`Unsupported payment type: ${payment_method} - ${type_payment}`);
+    }
+
+    // Validate that we have a valid payment type
+    if (!typePayment || typePayment === "Payment type not found") {
+      throw new Error(`Invalid payment configuration: payment_method=${payment_method}, type_payment=${type_payment}`);
+    }
+
+    console.log(`Selected payment type: ${typePayment}`);
+
+
+    const bodyVA = {
+      customer: {
+      id: `${user_id}`,
+      email: `${user?.email}`,
+      firstName: `${firstname}`,
+      lastName: `${lastname}`,
+      mobilePhone: `+6281286288844`,
+  },
+  sourceOfFunds: {
+    type: typePayment,
+    paymentCode: "8804483313131312",
+  },
+};
+
+    // Log the request body for debugging
+    console.log('Payment Gateway Request:', JSON.stringify(body, null, 2));
 
     const authToken = this.bookingService.createAuthToken(process.env.MERCHANT_ID || "", process.env.MERCHANT_KEY || "")
-    console.log(authToken);
+    // //console.log(authToken);
 
+    // https://devo.finnet.co.id/pg/payment/card/initiate //
+
+// https://devo.finnet.co.id/pg/payment/card/initiate
+
+
+// EMONEY - QRIS
     const response = await axios.post('https://devo.finnet.co.id/pg/payment/card/initiate', body, {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Basic ${authToken}`,
         },
     });
+// VIRTUAL ACCOUNT
+    //  const response = await axios.post('https://devo.finnet.co.id/pg/payment/card/openpayment/register', bodyVA, {
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'Authorization': `Basic ${authToken}`,
+    //     },
+    // });
 
-console.log(response.data);
+    // console.log(response);
+    
+
+    console.log('Payment Gateway Response:', JSON.stringify(response.data, null, 2));
+
+    // Check if the response indicates an error
+    // Success codes: 2000000 (processed successfully)
+    const successCodes = ['2000000', '0000000'];
+    if (response.data.responseCode && !successCodes.includes(response.data.responseCode)) {
+      console.error('Payment Gateway Error:', response.data);
+      throw new Error(`Payment Gateway Error: ${response.data.responseMessage} (Code: ${response.data.responseCode})`);
+    }
+
+    console.log('Payment gateway request successful:', response);
 
 //status = 'pending'
 //payment_gateway_id = 'booking code'
@@ -225,7 +339,9 @@ try {
       status: StatusPayment.PENDING,
       price: amount,
       itemName: itemNames,
-      checkoutLink: response.data.redirecturl || "",
+      checkoutLink: response.data.redirecturl === "" 
+         ? response.data.appurl 
+        : response.data.redirecturl,
       bookingId: booking.id
     };
 
@@ -233,18 +349,110 @@ try {
       data: paymentData
     });
 
-    console.log(`Payment created for booking ${booking.id}:`, payment);
+    //console.log(`Payment created for booking ${booking.id}:`, payment);
   }
-  console.log(`Total payments created: ${bookings.length}`);
+  //console.log(`Total payments created: ${bookings.length}`);
 } catch (error) {
-  console.error('Failed to create payment records:', error);
-  throw error;
+  // console.error('Failed to create payment records:', error);
+  // throw error;
 }
 // VEVGQTY5MzpXNWVLa09hTTNncEJRRTJxUFVzNmQ3RjliSTRYdmZTQw==
 
 // UPCOMING, COMPLETED, CANCELLED
     
   }
+
+  async callbackWebhookPayment(req: Request){
+    // const merKeySecret = process.env.MERCHANT_KEY || ""
+    const body = req.body.result;
+    const orderId = req.body.order.id;
+    const paymentStatus = body.payment.status;
+    console.log(body);
+    console.log(orderId);
+    console.log(paymentStatus);
+
+    
+
+    // const {signature, ...rest} = body;
+
+    // this.hashHmacSha512(body, merKeySecret)
+
+    const payments = await this.prismaService.payment.findFirst({
+      where:{
+        paymentGatewayId: orderId
+      }
+    })
+
+    switch (paymentStatus) {
+      case 'PAID':
+        // Handle successful payment
+        if(payments?.id){
+          await this.prismaService.payment.update({
+            where:{
+              id: payments.id
+            },
+            data:{
+              status: StatusPayment.PAID
+            }
+          })
+        }
+        break;
+      case 'EXPIRED':
+        // Handle successful payment
+        if(payments?.id){
+          await this.prismaService.payment.update({
+            where:{
+              id: payments.id
+            },
+            data:{
+              status: StatusPayment.EXPIRED
+            }
+          })
+        }
+        break;
+      // case 'FAILURE':
+      //   // Handle successful payment
+      //   if(payments?.id){
+      //     await this.prismaService.payment.update({
+      //       where:{
+      //         id: payments.id
+      //       },
+      //       data:{
+      //         status: StatusPayment.FAILED
+      //       }
+      //     })
+      //   }
+      //   break;
+      case 'PENDING':
+        // Handle successful payment
+        if(payments?.id){
+          await this.prismaService.payment.update({
+            where:{
+              id: payments.id
+            },
+            data:{
+              status: StatusPayment.PENDING
+            }
+          })
+        }
+        break;
+    
+      default:
+        break;
+    }
+
+     return ""
+  }
+
+  private hashHmacSha512<T extends object>(fields: T, key: string): string {
+  const jsonData = JSON.stringify(fields);
+  const hash = crypto
+    .createHmac("sha512", key)
+    .update(jsonData)
+    .digest("hex");
+
+  return hash;
+}
 
 //  async createBooking(createBookDto: CreateBookingDto):Promise<Booking>{
 //   return booking

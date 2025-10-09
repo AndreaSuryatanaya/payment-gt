@@ -22,3 +22,6 @@ export class CreateBookingDto {
     user_id: number;
     package_id: number;
 }
+
+// TELOR DADAR
+// OREG
