@@ -45,18 +45,51 @@ model Product {
   @@map("products")
 }
 
+enum Status {
+  UPCOMING
+  COMPELETED
+  CANCELLED
+}
+
+enum RescheduleStatus {
+  NO_SCHEDULE
+  SCHEDULE
+}
+
 model Booking {
-  id          Int    @id @default(autoincrement())
-  bookingCode String
+  id               Int              @id @default(autoincrement())
+  bookingCode      String
+  bookingDate      String
+  bookingTime      String
+  status           Status           @default(UPCOMING)
+  rescheduleStatus RescheduleStatus @default(NO_SCHEDULE)
 
   userId    Int
   user      User    @relation(fields: [userId], references: [id])
   packageId Int
   package   Package @relation(fields: [packageId], references: [id])
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  status    String   @default("pending")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  Payment   Payment[]
 
   @@map("bookings")
+}
+
+enum StatusPayment {
+  PAID
+  EXPIRED
+  PENDING
+}
+
+model Payment {
+  id               Int           @id @default(autoincrement())
+  paymentGatewayId String        @map("payment_gateway_id")
+  status           StatusPayment
+  price            Int
+  itemName         String        @map("item_name")
+  checkoutLink     String        @map("checkout_link") @db.Text
+  bookingId        Int           @map("booking_id")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
 }
